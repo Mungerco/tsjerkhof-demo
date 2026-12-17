@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tsjerkhof-app demo</title>
-<meta name="claude:search" content="Klikbare demo van een beheerprogramma voor een kerkelijke begraafplaats, met fictieve gegevens. Je ziet een plattegrond met gekleurde graven rond de kerk, opent per graf een dossier met overledenen, rechthebbende en grafrecht, zoekt in het grafregister en maakt de jaarlijkse onderhoudsnota's. Lijkt op een digitaal grafregister of begraafplaatsadministratie.">
+<meta name="claude:search" content="Klikbare demo van een beheerprogramma voor een kerkelijke begraafplaats, met fictieve dossiers. Je ziet de indeling per rij met gekleurde graven aan de noord- en zuidzijde van de kerk en een urnwand, opent per graf een dossier met overledenen, rechthebbende en grafrecht, zoekt in het grafregister en maakt de jaarlijkse onderhoudsnota's. Lijkt op een digitaal grafregister of begraafplaatsadministratie.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
@@ -45,7 +45,7 @@ section[hidden]{display:none}
 .grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;align-items:start}
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
 .map{background:var(--grass);border:1px solid var(--line);border-radius:8px;padding:8px}
-.map svg{display:block;width:100%;height:auto}
+.map{overflow-x:auto}.map svg{display:block;width:100%;min-width:620px;height:auto}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
 .chip{min-height:34px;border-radius:6px;font-size:14px;display:inline-flex;align-items:center;gap:8px}
 .chip i{width:10px;height:10px;border-radius:2px;background:var(--c)}
@@ -105,7 +105,7 @@ footer{border-top:1px solid var(--line);padding:20px 0;color:var(--soft);font-si
         <p style="margin:0 0 2px;color:var(--ink);font-weight:600;font-size:13px"><span class="logo"></span>Tsjerkhof-app</p>
         <h1 id="naam">Begraafplaats Easterein</h1>
       </div>
-      <span class="demo">Demo met fictieve gegevens en een verzonnen plattegrond</span>
+      <span class="demo">Demo: echte indeling en tarieven, fictieve namen en dossiers</span>
     </div>
     <nav id="nav">
       <a href="#overzicht">Overzicht</a>
@@ -122,9 +122,10 @@ footer{border-top:1px solid var(--line);padding:20px 0;color:var(--soft);font-si
     <div class="figs" id="figs"></div>
     <div class="grid">
       <div>
+        <div class="chips" id="sides" style="margin-bottom:8px"></div>
         <div class="chips" id="chips"></div>
-        <div class="map"><svg id="map" viewBox="0 0 1000 760" role="img" aria-label="Plattegrond van de begraafplaats met graven rond de kerk"></svg></div>
-        <p class="muted">Klik op een graf om het dossier te openen.</p>
+        <div class="map"><svg id="map" role="img" aria-label="Indeling van de begraafplaats per rij"></svg></div>
+        <p class="muted">Indeling volgens 'Verdeling graven' van februari 2024. Klik op een graf om het dossier te openen.</p>
       </div>
       <div class="aside" id="aandacht"></div>
     </div>
@@ -170,14 +171,10 @@ footer{border-top:1px solid var(--line);padding:20px 0;color:var(--soft);font-si
 
   <section id="v-instellingen" hidden>
     <h2>Instellingen</h2>
-    <p class="muted">Elke begraafplaats stelt haar eigen naam en tarieven in. De bedragen hieronder zijn de genoemde tarieven van Easterein uit de verkenning.</p>
-    <form id="set" class="form" style="max-width:760px">
+    <p class="muted">De tarieven hieronder komen uit de tarievenlijst van het college van kerkrentmeesters (juni 2024). De app rekent per jaar automatisch met het tarief van die periode.</p>
+    <form id="set" class="form" style="max-width:900px">
       <div style="grid-column:1/-1"><label for="s-naam">Naam begraafplaats</label><input id="s-naam"></div>
-      <div><label for="s-uitgifte">Uitgifte van één graf (€)</label><input id="s-uitgifte" type="number" min="0" step="0.01"></div>
-      <div><label for="s-onderhoudGraf">Jaarlijks onderhoud graf (€)</label><input id="s-onderhoudGraf" type="number" min="0" step="0.01"></div>
-      <div><label for="s-onderhoudZerk">Jaarlijks onderhoud zerk (€)</label><input id="s-onderhoudZerk" type="number" min="0" step="0.01"></div>
-      <div><label for="s-delven">Graf delven (€)</label><input id="s-delven" type="number" min="0" step="0.01"></div>
-      <div><label for="s-plaatsingsrecht">Plaatsingsrecht grafsteen (€)</label><input id="s-plaatsingsrecht" type="number" min="0" step="0.01"></div>
+      <div style="grid-column:1/-1" class="scroll"><table><caption class="muted" style="text-align:left;padding:0 0 8px">Tarieven per periode (€). Kindergraven betalen 50%.</caption><tbody id="tarieven"></tbody></table></div>
       <div class="row" style="grid-column:1/-1"><button class="primary" type="submit">Opslaan</button><span id="saved" class="muted" style="align-self:center"></span></div>
     </form>
     <div class="note" style="max-width:760px;margin-top:28px">
@@ -188,7 +185,7 @@ footer{border-top:1px solid var(--line);padding:20px 0;color:var(--soft);font-si
   </section>
 </main>
 
-<footer><div class="wrap">Tsjerkhof-app · demo. Alle namen, adressen, data en de plattegrond zijn verzonnen.</div></footer>
+<footer><div class="wrap">Tsjerkhof-app · demo. Indeling, tarieven en regels volgens kerkeasterein.nl; alle namen, adressen en dossiers zijn verzonnen.</div></footer>
 
 <aside class="panel" id="panel" hidden aria-label="Grafdossier"></aside>
 <dialog id="dlg"><div class="doc" id="doc"></div><div class="row"><button id="copy" class="primary">Kopieer tekst</button><button id="close">Sluiten</button></div></dialog>

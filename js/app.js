@@ -1,9 +1,11 @@
 import {
-  makeData, graveStatus, missing, stats, search, invoiceRun, toCsv, euro, iso, parse, DEFAULT_TARIFFS, VAKKEN,
+  makeData, graveStatus, missing, stats, search, invoiceRun, toCsv, euro, iso, parse, addYears, DEFAULT_TARIFFS,
+  tariffAt, TARIEF_NAMEN, KIND_FACTOR, UITGIFTE_JAREN, VERLENG_JAREN, verleng, locatie, yearLines,
 } from './model.js';
+import { RIJEN, KOLOMMEN, URNWAND } from './indeling.js';
 
 {
-  const KEY = 'tsjerkhof-demo-v1';
+  const KEY = 'tsjerkhof-demo-v2';
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const YEAR = today.getFullYear();
   const $ = id => document.getElementById(id);
@@ -21,15 +23,15 @@ import {
   const tag = st => `<span class="tag" style="--c:${STATUS[st].c}">${STATUS[st].label}</span>`;
 
   // ---------- state ----------
-  const fresh = () => ({ graves: makeData(20261217, today), tariffs: { ...DEFAULT_TARIFFS }, naam: 'Begraafplaats Easterein', sent: {}, inspecties: {} });
+  const fresh = () => ({ graves: makeData(20261217, today), tariffs: structuredClone(DEFAULT_TARIFFS), naam: 'Begraafplaats Easterein', sent: {}, inspecties: {} });
   let S;
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch { S = null; }
   if (!S || !Array.isArray(S.graves) || S.graves.length === 0) S = fresh();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* demo werkt ook zonder opslag */ } };
   const byId = id => S.graves.find(g => g.id === id);
 
-  const ui = { view: 'overzicht', sel: null, mapFilter: null, q: '', flt: 'alle', jaar: today.getMonth() >= 8 ? YEAR + 1 : YEAR, notaSel: {} };
-  const snap = () => window.claude?.hot?.snapshot?.(() => ({ sel: ui.sel, mapFilter: ui.mapFilter, q: ui.q, flt: ui.flt, jaar: ui.jaar }));
+  const ui = { view: 'overzicht', side: 'N', sel: null, mapFilter: null, q: '', flt: 'alle', jaar: today.getMonth() >= 8 ? YEAR + 1 : YEAR, notaSel: {} };
+  const snap = () => window.claude?.hot?.snapshot?.(() => ({ side: ui.side, sel: ui.sel, mapFilter: ui.mapFilter, q: ui.q, flt: ui.flt, jaar: ui.jaar }));
 
   // ---------- routing ----------
   const VIEWS = ['overzicht', 'register', 'nota', 'inspectie', 'instellingen'];
@@ -49,7 +51,8 @@ import {
   }
 
   // ---------- overzicht ----------
-  const openstaand = () => S.graves.filter(g => g.recht && g.recht.begin <= `${YEAR}-12-31` && g.recht.eind >= `${YEAR}-01-01` && !g.betalingen.some(b => b.jaar === YEAR));
+  const due = (g, y) => yearLines(g, y, S.tariffs).reduce((a, l) => a + l.bedrag, 0);
+  const openstaand = () => S.graves.filter(g => due(g, YEAR) > 0 && !g.betalingen.some(b => b.jaar === YEAR));
 
   function renderOverzicht() {
     const s = stats(S.graves, today);
@@ -58,12 +61,14 @@ import {
       ['actief', s.actief, 'Actieve grafrechten', STATUS.actief.c],
       ['loopt-af', s['loopt-af'], 'Lopen binnen een jaar af', STATUS['loopt-af'].c],
       ['verlopen', s.verlopen, 'Verlopen grafrechten', STATUS.verlopen.c],
-      ['vrij', s.vrij, 'Vrije graven', 'var(--line)'],
+      ['vrij', s.vrij, 'Vrije plekken', 'var(--line)'],
       ['ontbrekend', s.missing, 'Dossiers met ontbrekende gegevens', 'var(--brick)'],
       ['nota', moneyR(nextLines.reduce((a, l) => a + l.bedrag, 0)), `Te factureren voor ${ui.jaar}`, 'var(--green)'],
     ];
     $('figs').innerHTML = figs.map(([k, n, t, c]) => `<button class="fig" data-k="${k}" style="--c:${c}"><b>${esc(n)}</b><span>${esc(t)}</span></button>`).join('');
 
+    $('sides').innerHTML = [['N', 'Noordzijde'], ['Z', 'Zuidzijde'], ['U', 'Urnwand']]
+      .map(([k, t]) => `<button class="chip" data-side="${k}" aria-pressed="${ui.side === k}">${t}</button>`).join('');
     $('chips').innerHTML = [['', 'Alle graven', 'var(--ink)'], ...Object.entries(STATUS).map(([k, v]) => [k, `${v.label} (${s[k]})`, v.c])]
       .map(([k, t, c]) => `<button class="chip" data-f="${k}" aria-pressed="${(ui.mapFilter || '') === k}" style="--c:${c}">${k ? '<i></i>' : ''}${esc(t)}</button>`).join('');
     drawMap();
@@ -81,41 +86,63 @@ import {
       <ul class="list">${miss.slice(0, 3).map(g => item(g, missing(g).map(m => MISS[m]).join(', '))).join('')}</ul>
       <p><a href="#register" data-flt="ontbrekend">Alle ${miss.length} tonen</a></p>
       <h3 style="margin-top:20px">Nog niet betaald over ${YEAR} (${open.length})</h3>
-      <ul class="list">${open.slice(0, 3).map(g => item(g, `${money(S.tariffs.onderhoudGraf + (g.zerk ? S.tariffs.onderhoudZerk : 0))} onderhoud`)).join('')}</ul>
+      <ul class="list">${open.slice(0, 3).map(g => item(g, `${money(due(g, YEAR))} ${g.type === 'urn' ? 'urnhuur' : 'onderhoud'}`)).join('')}</ul>
       <p><a href="#register" data-flt="loopt-af">Alle aflopende grafrechten</a></p>`;
   }
 
-  const ORIGIN = { A: [40, 40], B: [660, 40], C: [40, 285], D: [660, 285], E: [40, 530], F: [660, 530] };
+  const W = 30, H = 26, LBL = 40;
+  function graveShape(g, x, y, w, h) {
+    const st = graveStatus(g, today);
+    const dim = ui.mapFilter && ui.mapFilter !== st ? ' dim' : '';
+    const sel = ui.sel === g.id ? ' sel' : '';
+    const name = g.overledenen[0]?.naam || 'Vrije plek';
+    const shape = st === 'vrij'
+      ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="var(--panel)" stroke-dasharray="3 3" style="stroke:var(--soft)"/>`
+      : `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${STATUS[st].c}"/>`;
+    const num = w >= 18 ? `<text x="${x + w / 2}" y="${y + h / 2 + 4}" text-anchor="middle" font-size="${g.type === 'urn' ? 16 : 11}" font-weight="600" fill="${st === 'vrij' ? 'var(--soft)' : '#fff'}" pointer-events="none">${g.nr}</text>` : '';
+    return `<g class="grave${dim}${sel}" data-g="${g.id}" tabindex="0" role="button" aria-label="${esc(locatie(g))}, ${esc(name)}, ${STATUS[st].label}"><title>${esc(locatie(g))} · ${esc(name)} · ${STATUS[st].label}</title>${shape}${num}</g>`;
+  }
   function drawMap() {
-    const sh = [
-      `<rect x="380" y="0" width="240" height="760" fill="var(--path)"/>`,
-      `<rect x="0" y="252" width="1000" height="26" fill="var(--path)"/><rect x="0" y="497" width="1000" height="26" fill="var(--path)"/>`,
-      ...[[352, 265], [648, 265], [352, 510], [648, 510], [352, 20], [648, 20]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="11" fill="var(--line)"/>`),
-      // kerk: schip, koor en zadeldaktoren
-      
-      `<path d="M440 530 Q500 600 560 530 Z" fill="#6f7a76"/>`,
-      `<rect x="440" y="300" width="120" height="232" fill="#7d8884"/>`,
-      `<rect x="465" y="214" width="70" height="90" fill="#6f7a76"/>`,
-      `<polygon points="465,214 500,176 535,214" fill="#5b6562"/>`,
-      `<text x="500" y="420" text-anchor="middle" font-size="18" font-weight="600" fill="#fff">Kerk</text>`,
-      `<text x="500" y="748" text-anchor="middle" font-size="16" fill="var(--soft)">Ingang</text>`,
-      `<rect x="470" y="700" width="60" height="6" rx="3" fill="var(--soft)"/>`,
-    ];
-    for (const v of VAKKEN) { const [x, y] = ORIGIN[v]; sh.push(`<text x="${x}" y="${y + 12}" font-size="14" font-weight="600" fill="var(--soft)">Vak ${v}</text>`); }
-    for (const g of S.graves) {
-      const [ox, oy] = ORIGIN[g.vak];
-      const x = ox + (g.plek - 1) * 30 + 5, y = oy + 24 + (g.rij - 1) * 37;
-      const st = graveStatus(g, today);
-      const dim = ui.mapFilter && ui.mapFilter !== st ? ' dim' : '';
-      const sel = ui.sel === g.id ? ' sel' : '';
-      const name = g.overledenen[0]?.naam || 'Vrij graf';
-      const fill = st === 'vrij' ? 'none' : STATUS[st].c;
-      const shape = st === 'vrij'
-        ? `<rect x="${x}" y="${y}" width="20" height="30" rx="3" fill="none" stroke="var(--soft)" stroke-dasharray="3 3" style="stroke:var(--soft)"/>`
-        : `<rect x="${x}" y="${y}" width="20" height="30" rx="${g.monument.type === 'Staande steen' ? 7 : 2}" fill="${fill}"/>`;
-      sh.push(`<g class="grave${dim}${sel}" data-g="${g.id}" tabindex="0" role="button" aria-label="Graf ${g.id}, ${esc(name)}, ${STATUS[st].label}"><title>${g.id} · ${esc(name)} · ${STATUS[st].label}</title>${shape}</g>`);
+    const svg = $('map');
+    if (ui.side === 'U') {
+      const urns = S.graves.filter(g => g.type === 'urn');
+      const sh = [];
+      Object.entries(URNWAND).forEach(([kant, nrs], k) => {
+        const ox = 20 + k * 330;
+        sh.push(`<rect x="${ox}" y="40" width="290" height="160" rx="6" fill="var(--path)" style="stroke:var(--line)"/><text x="${ox}" y="28" font-size="14" font-weight="600" fill="var(--soft)">${kant[0].toUpperCase() + kant.slice(1)}</text>`);
+        nrs.forEach((nr, i) => sh.push(graveShape(urns.find(g => g.nr === nr), ox + 12 + (i % 4) * 69, 52 + Math.floor(i / 4) * 72, 60, 62)));
+      });
+      svg.setAttribute('viewBox', '0 0 680 220'); svg.innerHTML = sh.join(''); return;
     }
-    $('map').innerHTML = sh.join('');
+    const rows = RIJEN.filter(r => r.zijde === ui.side);
+    const nc = KOLOMMEN[ui.side], N = ui.side === 'N';
+    const gx = LBL + (N ? W + 6 : 0);               // eerste grafkolom
+    const width = gx + nc * W + LBL, height = rows.length * H + 8;
+    const idx = Object.fromEntries(rows.map((r, i) => [r.rij, i]));
+    const band = (r0, r1, x, w, fill, label, vertical) => {
+      const y = idx[r0] * H + 4, h = (idx[r1] - idx[r0] + 1) * H - 2;
+      const t = vertical ? `<text transform="translate(${x + w / 2 + 5} ${y + h / 2}) rotate(-90)" text-anchor="middle" font-size="13" font-weight="600" fill="${fill === 'var(--path)' ? 'var(--soft)' : '#fff'}">${label}</text>`
+        : `<text x="${x + w / 2}" y="${y + h / 2 + 5}" text-anchor="middle" font-size="13" font-weight="600" fill="${fill === 'var(--path)' ? 'var(--soft)' : '#fff'}">${label}</text>`;
+      return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${fill}"/>${label ? t : ''}`;
+    };
+    const sh = [];
+    rows.forEach((r, i) => {
+      const y = i * H + 4 + H / 2 + 4;
+      const lab = `<text font-size="12" font-weight="600" fill="var(--soft)" y="${y}"`;
+      sh.push(`${lab} x="${LBL - 8}" text-anchor="end">${r.rij}</text>${lab} x="${width - LBL + 8}">${r.rij}</text>`);
+      if (i % 2) sh.push(`<rect x="${LBL - 4}" y="${i * H + 3}" width="${width - 2 * LBL + 8}" height="${H}" fill="var(--path)" opacity=".5"/>`);
+    });
+    if (N) {
+      sh.push(band('1', '16', LBL, W, '#7d8884', 'Kerk', true), band('17K', '21B', LBL, W, 'var(--path)', 'Pad', true));
+      sh.push(band('13', '15', gx, 7 * W - 4, '#9aa3a0', 'Sacristie'), band('5', '5', gx + 4 * W, 16 * W - 4, 'var(--path)', 'Pad'), band('4', '4', gx, 4 * W - 4, 'var(--path)', ''));
+    } else sh.push(band('42', '25', gx + 22 * W, 3 * W - 4, '#7d8884', 'Kerk', true));
+    const graves = S.graves.filter(g => g.zijde === ui.side);
+    for (const g of graves) {
+      const w = (W - 4) / g.slots;
+      sh.push(graveShape(g, gx + g.col * W + g.slot * w, idx[g.rij] * H + 5, w - (g.slots > 1 ? 1 : 0), H - 4));
+    }
+    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    svg.innerHTML = sh.join('');
   }
 
   // ---------- register ----------
@@ -152,32 +179,36 @@ import {
     const st = graveStatus(g, today), m = missing(g);
     const rh = g.rechthebbende;
     const insp = Object.entries(S.inspecties).filter(([k, v]) => v === 'bevestigd' && k.startsWith(`${g.id}:`)).map(([k]) => k.split(':')[1]);
-    const top = `<div class="top"><div><h2>Graf ${g.id}</h2><div style="margin-top:6px">${tag(st)} <span style="opacity:.85">Vak ${g.vak}, rij ${g.rij}, plek ${g.plek}</span></div></div><button id="pclose" aria-label="Dossier sluiten">Sluiten</button></div>`;
+    const top = `<div class="top"><div><h2>${g.type === 'urn' ? 'Urnvak' : 'Graf'} ${g.id}</h2><div style="margin-top:6px">${tag(st)} <span class="muted">${esc(locatie(g))}</span></div></div><button id="pclose" aria-label="Dossier sluiten">Sluiten</button></div>`;
     if (editing) { p.innerHTML = top + `<div class="body">${editForm(g)}</div>`; return; }
     const body = !g.recht ? `
-      <section><h3>Vrij graf</h3><p>Op deze plek is nog geen graf uitgegeven.</p>
-      <button class="primary" id="uitgeven">Graf uitgeven</button> <span class="muted">uitgifte ${money(S.tariffs.uitgifte)}</span></section>` : `
+      <section><h3>Vrije plek</h3><p>Op deze plek is nog niets uitgegeven.</p>
+      <button class="primary" id="uitgeven">${g.type === 'urn' ? 'Urnvak uitgeven' : 'Graf uitgeven'}</button> <span class="muted">${g.type === 'urn' ? `huur ${money(tariffAt(S.tariffs, 'urnPerJaar', YEAR))} per jaar` : `uitgifte ${money(uitgifteBedrag(g))}${g.kind ? ' (kindergraf, 50%)' : ''}`}</span></section>` : `
       ${m.length ? `<section><p class="warn" style="margin:0">Ontbreekt: ${m.map(x => ({ rechthebbende: 'rechthebbende', adres: 'adres van de rechthebbende', overeenkomst: 'grafrechtovereenkomst' })[x]).join(', ')}.</p></section>` : ''}
       <section><h3>Overledene${g.overledenen.length > 1 ? 'n' : ''}</h3>
-        ${g.overledenen.map(o => `<dl><dt>Naam</dt><dd><b>${esc(o.naam)}</b></dd><dt>Leefde</dt><dd>${dShort(o.geboren)} – ${dShort(o.overleden)}</dd><dt>Begraven</dt><dd>${dLong(o.begraven)}</dd></dl>`).join('<hr style="border:0;border-top:1px dashed var(--line)">')}</section>
-      <section><h3>Grafrecht</h3><dl><dt>Ingang</dt><dd>${dLong(g.recht.begin)}</dd><dt>Einddatum</dt><dd>${dLong(g.recht.eind)}</dd>
+        ${g.overledenen.map(o => `<dl><dt>Naam</dt><dd><b>${esc(o.naam)}</b></dd><dt>Leefde</dt><dd>${dShort(o.geboren)} – ${dShort(o.overleden)}</dd><dt>${g.type === 'urn' ? 'Bijgezet' : 'Begraven'}</dt><dd>${dLong(o.begraven)}</dd></dl>`).join('<hr style="border:0;border-top:1px dashed var(--line)">')}</section>
+      <section><h3>Grafrecht</h3><dl><dt>Ingang</dt><dd>${dLong(g.recht.begin)}</dd><dt>Einddatum</dt><dd>${dLong(g.recht.eind)}
+          <div class="row" style="margin-top:6px"><select id="vjaren" aria-label="Verlengen met" style="width:auto">${VERLENG_JAREN.map(j => `<option value="${j}">${j} jaar</option>`).join('')}</select><button id="verleng">Verlengen</button></div></dd>
+        ${g.afkoopTot ? `<dt>Onderhoud</dt><dd>Afgekocht t/m ${g.afkoopTot}</dd>` : ''}
         <dt>Overeenkomst</dt><dd>${g.overeenkomst ? `<button id="ovk">Overeenkomst bekijken</button>` : `<span class="warn">Niet in het dossier</span><br><label for="upl" style="margin-top:6px">PDF toevoegen</label><input id="upl" type="file" accept="application/pdf">`}</dd></dl></section>
       <section><h3>Rechthebbende</h3>${rh ? `<dl><dt>Naam</dt><dd>${esc(rh.naam)}</dd><dt>Adres</dt><dd>${rh.adres ? `${esc(rh.adres)}<br>${esc(rh.postcode)} ${esc(rh.plaats)}` : '<span class="warn">Ontbreekt</span>'}</dd>
         <dt>E-mail</dt><dd>${esc(rh.email)}</dd><dt>Telefoon</dt><dd>${esc(rh.tel)}</dd></dl>` : '<p class="warn">Geen rechthebbende bekend.</p>'}</section>
       <section><h3>Monument</h3><dl><dt>Type</dt><dd>${esc(g.monument.type)}</dd>${g.zerk ? `<dt>Materiaal</dt><dd>${esc(g.monument.materiaal)}</dd><dt>Staat</dt><dd>${esc(g.monument.staat)}</dd>` : ''}
         ${insp.length ? `<dt>Inspectie</dt><dd>${insp.map(esc).join(', ')} (bevestigd)</dd>` : ''}</dl></section>
       <section><h3>Betalingen</h3>${g.betalingen.length ? `<table><thead><tr><th>Jaar</th><th>Omschrijving</th><th>Bedrag</th></tr></thead><tbody>${[...g.betalingen].reverse().map(b => `<tr><td>${b.jaar}</td><td>${esc(b.omschrijving)}</td><td>${money(b.bedrag)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">Nog geen betalingen.</p>'}
-        ${openstaand().includes(g) ? `<p class="warn">Onderhoud ${YEAR} nog niet betaald.</p><button id="betaald">Betaling ${YEAR} registreren</button>` : ''}</section>
+        ${openstaand().includes(g) ? `<p class="warn">${g.type === 'urn' ? 'Urnhuur' : 'Onderhoud'} ${YEAR} (${money(due(g, YEAR))}) nog niet betaald.</p><button id="betaald">Betaling ${YEAR} registreren</button>` : ''}</section>
       <section><h3>Notities</h3><p>${esc(g.notities) || '<span class="muted">Geen notities.</span>'}</p></section>`;
     p.innerHTML = top + `<div class="body">${body}${g.recht ? '<div class="row"><button class="primary" id="bewerk">Dossier bewerken</button></div>' : ''}</div>`;
   }
 
+  const uitgifteBedrag = g => tariffAt(S.tariffs, 'uitgifte', YEAR) * (g.kind ? KIND_FACTOR : 1);
   function editForm(g) {
     const rh = g.rechthebbende || { naam: '', adres: '', postcode: '', plaats: '', email: '', tel: '' };
     const f = (id, l, v, t = 'text') => `<div><label for="e-${id}">${l}</label><input id="e-${id}" type="${t}" value="${esc(v)}"></div>`;
     const ov = g.overledenen[0] || { naam: '', begraven: iso(today) };
     return `<form id="eform"><section><h3>Overledene</h3><div class="form">${f('onaam', 'Naam', ov.naam)}${f('obegr', 'Datum begraven', ov.begraven, 'date')}</div></section>
-      <section><h3>Grafrecht</h3><div class="form">${f('begin', 'Ingangsdatum', g.recht?.begin || iso(today), 'date')}${f('eind', 'Einddatum', g.recht?.eind || `${YEAR + 20}${iso(today).slice(4)}`, 'date')}</div></section>
+      <section><h3>Grafrecht</h3><div class="form">${f('begin', 'Ingangsdatum', g.recht?.begin || iso(today), 'date')}${f('eind', 'Einddatum', g.recht?.eind || addYears(iso(today), g.type === 'urn' ? 10 : UITGIFTE_JAREN[0]), 'date')}</div>
+        ${g.recht || g.type === 'urn' ? '' : `<p class="muted" style="margin:8px 0 0">Reglement art. 13: een particulier graf wordt uitgegeven voor 25 tot 30 jaar.</p>`}</section>
       <section><h3>Rechthebbende</h3><div class="form">${f('naam', 'Naam', rh.naam)}${f('adres', 'Adres', rh.adres)}${f('postcode', 'Postcode', rh.postcode)}${f('plaats', 'Plaats', rh.plaats)}${f('email', 'E-mail', rh.email, 'email')}${f('tel', 'Telefoon', rh.tel, 'tel')}</div></section>
       <section><h3>Monument</h3><div class="form"><div><label for="e-zerk">Zerk / steen</label><select id="e-zerk"><option value="1"${g.zerk ? ' selected' : ''}>Ja</option><option value="0"${g.zerk ? '' : ' selected'}>Nee</option></select></div>
         <div><label for="e-staat">Staat</label><select id="e-staat">${['Goed', 'Matig', 'Slecht'].map(s => `<option${g.monument.staat === s ? ' selected' : ''}>${s}</option>`).join('')}</select></div></div></section>
@@ -189,6 +220,7 @@ import {
     const g = byId(ui.sel), v = id => $(`e-${id}`).value.trim();
     const isNew = !g.recht;
     if (!v('begin') || !v('eind') || v('eind') < v('begin')) { $('e-eind').setCustomValidity('Einddatum moet na de ingangsdatum liggen'); $('e-eind').reportValidity(); return; }
+    if (isNew && g.type === 'graf' && (v('eind') < addYears(v('begin'), 25) || v('eind') > addYears(v('begin'), 30))) { $('e-eind').setCustomValidity('Volgens het reglement (art. 13) is de uitgiftetermijn 25 tot 30 jaar'); $('e-eind').reportValidity(); return; }
     g.recht = { begin: v('begin'), eind: v('eind') };
     if (v('onaam')) {
       const o = g.overledenen[0] || {};
@@ -196,10 +228,10 @@ import {
       if (!g.overledenen.length) g.overledenen.push(o);
     }
     g.rechthebbende = v('naam') ? { naam: v('naam'), adres: v('adres'), postcode: v('postcode'), plaats: v('plaats'), email: v('email'), tel: v('tel') } : null;
-    g.zerk = v('zerk') === '1';
-    g.monument = g.zerk ? { type: g.monument.type === 'Geen' ? 'Staande steen' : g.monument.type, materiaal: g.monument.materiaal || 'Graniet', staat: v('staat') } : { type: 'Geen', materiaal: '', staat: '' };
+    g.zerk = g.type === 'graf' && v('zerk') === '1';
+    g.monument = g.type === 'urn' ? { type: 'Afsluitplaat', materiaal: g.monument.materiaal || 'Graniet', staat: v('staat') } : g.zerk ? { type: g.monument.type === 'Geen' ? 'Staande steen' : g.monument.type, materiaal: g.monument.materiaal || 'Graniet', staat: v('staat') } : { type: 'Geen', materiaal: '', staat: '' };
     g.notities = v('not');
-    if (isNew) g.betalingen.push({ jaar: YEAR, bedrag: S.tariffs.uitgifte, omschrijving: 'Uitgifte graf', datum: iso(today) });
+    if (isNew && g.type === 'graf') g.betalingen.push({ jaar: YEAR, bedrag: uitgifteBedrag(g), omschrijving: 'Uitgifte graf', datum: iso(today) });
     save(); editing = false; renderPanel(); render();
   }
 
@@ -212,9 +244,9 @@ import {
     $('dlg').showModal();
   }
   const adresblok = rh => rh ? `${rh.naam}\n${rh.adres || '[adres ontbreekt]'}\n${rh.postcode} ${rh.plaats}` : '[rechthebbende onbekend]';
-  const ovkText = g => `GRAFRECHTOVEREENKOMST\n${S.naam}\n\nGraf ${g.id} (vak ${g.vak}, rij ${g.rij}, plek ${g.plek})\n\nRechthebbende:\n${adresblok(g.rechthebbende)}\n\nHet recht op dit graf gaat in op ${dLong(g.recht.begin)} en loopt tot ${dLong(g.recht.eind)}.\nDe rechthebbende betaalt jaarlijks een bijdrage in het onderhoud van het graf${g.zerk ? ' en de zerk' : ''}, volgens de geldende tarieven van de begraafplaats.\n\n(Voorbeelddocument in de demo. In de echte app staat hier de gescande PDF.)`;
-  const notaText = n => `NOTA ONDERHOUDSBIJDRAGE ${n.jaar}\n${S.naam}\n\n${adresblok(byId(n.graf).rechthebbende)}\n\nBetreft: graf ${n.graf}\n\n${n.lines.map(l => `${l.omschrijving.padEnd(28)} ${money(l.bedrag)}`).join('\n')}\n${''.padEnd(28)} ─────────\n${'Totaal'.padEnd(28)} ${money(n.total)}\n\nGraag binnen 30 dagen overmaken onder vermelding van graf ${n.graf}.`;
-  const briefText = g => `${adresblok(g.rechthebbende)}\n\n${dLong(iso(today))}\n\nBetreft: verlenging grafrecht graf ${g.id}\n\nGeachte ${g.rechthebbende?.naam || 'heer/mevrouw'},\n\nU bent rechthebbende van graf ${g.id} op ${S.naam}, waar ${g.overledenen.map(o => o.naam).join(' en ')} ${g.overledenen.length > 1 ? 'liggen' : 'ligt'} begraven. Het grafrecht loopt af op ${dLong(g.recht.eind)}.\n\nWilt u het grafrecht verlengen? Laat het ons dan voor die datum weten. Wij sturen u daarna een nieuwe overeenkomst en een nota.\n\nWilt u niet verlengen of heeft u vragen, neem dan gerust contact met ons op.\n\nMet vriendelijke groet,\n\nnamens het kerkbestuur,\nde beheerder van de begraafplaats`;
+  const ovkText = g => `GRAFRECHTOVEREENKOMST\n${S.naam}\n\n${locatie(g)}\n\nRechthebbende:\n${adresblok(g.rechthebbende)}\n\nHet recht op dit graf gaat in op ${dLong(g.recht.begin)} en loopt tot ${dLong(g.recht.eind)}.\nDe rechthebbende betaalt jaarlijks ${g.type === 'urn' ? 'de huur van het urnvak' : `een bijdrage in het onderhoud van het graf${g.zerk ? ' en de zerk' : ''}`}, volgens de geldende tarievenlijst van het college van kerkrentmeesters.\nOp deze akte is het Reglement Begraafplaats Kerk Easterein van toepassing.\n\n(Voorbeelddocument in de demo. In de echte app staat hier de gescande PDF.)`;
+  const notaText = n => `NOTA ONDERHOUDSBIJDRAGE ${n.jaar}\n${S.naam}\n\n${adresblok(byId(n.graf).rechthebbende)}\n\nBetreft: ${locatie(byId(n.graf))}\n\n${n.lines.map(l => `${l.omschrijving.padEnd(28)} ${money(l.bedrag)}`).join('\n')}\n${''.padEnd(28)} ─────────\n${'Totaal'.padEnd(28)} ${money(n.total)}\n\nGraag binnen 30 dagen overmaken onder vermelding van graf ${n.graf}.`;
+  const briefText = g => `${adresblok(g.rechthebbende)}\n\n${dLong(iso(today))}\n\nBetreft: verlenging grafrecht graf ${g.id}\n\nGeachte ${g.rechthebbende?.naam || 'heer/mevrouw'},\n\nU bent rechthebbende van graf ${g.id} op ${S.naam}, waar ${g.overledenen.map(o => o.naam).join(' en ')} ${g.overledenen.length > 1 ? 'liggen' : 'ligt'} begraven. Het grafrecht (${locatie(g)}) loopt af op ${dLong(g.recht.eind)}.\n\nU kunt het grafrecht verlengen voor een periode van ten minste 10 en ten hoogste 30 jaar (artikel 15 van het reglement). Wilt u dat binnen drie maanden na deze brief aan ons laten weten? Wij sturen u daarna een nieuwe akte en een nota.\n\nHoren wij binnen drie maanden niets, dan maken wij het aflopen van het grafrecht bekend bij het graf en bij de ingang van de begraafplaats.\n\nWilt u niet verlengen of heeft u vragen, neem dan gerust contact met ons op.\n\nMet vriendelijke groet,\n\nnamens het kerkbestuur,\nhet college van kerkrentmeesters`;
 
   async function copyText(t, btn) {
     try { await navigator.clipboard.writeText(t); btn.textContent = 'Gekopieerd'; }
@@ -258,12 +290,12 @@ import {
 
   // ---------- inspectie ----------
   const MELD = [
-    ['B', 'Scheefstand', 'Hoog', 'Steen helt ongeveer 7° naar voren; bij de vorige ronde was dat 3°.'],
-    ['A', 'Steenbreuk', 'Hoog', 'Mogelijke scheur over de rechterbovenhoek van de steen.'],
-    ['D', 'Opschrift', 'Middel', 'Onderste regels van het opschrift zijn slecht leesbaar.'],
-    ['C', 'Vervuiling', 'Laag', 'Mos en groene aanslag op het grootste deel van de zerk.'],
-    ['E', 'Verzakking', 'Middel', 'Zerk ligt lager dan bij de vorige inspectie, aan de voetzijde.'],
-    ['F', 'Vegetatie', 'Laag', 'Klimop groeit tegen de achterkant van de steen.'],
+    ['N', 'Scheefstand', 'Hoog', 'Steen helt ongeveer 7° naar voren; bij de vorige ronde was dat 3°.'],
+    ['Z', 'Steenbreuk', 'Hoog', 'Mogelijke scheur over de rechterbovenhoek van de steen.'],
+    ['N', 'Opschrift', 'Middel', 'Onderste regels van het opschrift zijn slecht leesbaar.'],
+    ['Z', 'Vervuiling', 'Laag', 'Mos en groene aanslag op het grootste deel van de zerk.'],
+    ['N', 'Verzakking', 'Middel', 'Zerk ligt lager dan bij de vorige inspectie, aan de voetzijde.'],
+    ['Z', 'Vegetatie', 'Laag', 'Klimop groeit tegen de achterkant van de steen.'],
   ];
   const sketch = t => {
     const stone = { Scheefstand: '<g transform="rotate(9 100 100)">S</g>', Verzakking: '<g transform="translate(0 14)">S</g>' }[t] || 'S';
@@ -278,8 +310,9 @@ import {
     return `<svg viewBox="0 0 200 120" aria-hidden="true"><rect y="100" width="200" height="20" fill="#7a9a6a"/><ellipse cx="108" cy="102" rx="40" ry="5" fill="#0002"/>${stone.replace('S', S0)}${extra}</svg>`;
   };
   function renderInspectie() {
-    $('cards').innerHTML = MELD.map(([vak, type, prio, txt]) => {
-      const g = S.graves.find(x => x.vak === vak && x.zerk && x.recht);
+    const kand = S.graves.filter(x => x.zerk && x.recht);
+    $('cards').innerHTML = MELD.map(([zijde, type, prio, txt], i) => {
+      const g = kand.filter(x => x.zijde === zijde)[i * 17 % 60];
       const key = `${g.id}:${type}`, st = S.inspecties[key];
       return `<div class="card">${sketch(type)}<div><h3>${type} · graf ${g.id}</h3><p style="margin:4px 0" class="muted">Prioriteit ${prio.toLowerCase()} · voorbeeldmelding</p><p style="margin:4px 0">${txt}</p></div>
         ${st ? `<p style="margin:0"><span class="tag" style="--c:${st === 'bevestigd' ? 'var(--brick)' : 'var(--soft)'}">${st === 'bevestigd' ? 'Bevestigd, in dossier' : 'Afgewezen'}</span> <button data-undo="${key}" style="min-height:36px">Ongedaan maken</button></p>`
@@ -289,10 +322,12 @@ import {
   }
 
   // ---------- instellingen ----------
-  const TF = ['uitgifte', 'onderhoudGraf', 'onderhoudZerk', 'delven', 'plaatsingsrecht'];
   function renderSettings() {
     $('s-naam').value = S.naam;
-    for (const k of TF) $(`s-${k}`).value = S.tariffs[k];
+    $('tarieven').innerHTML = Object.entries(S.tariffs).map(([k, list]) => `<tr><th scope="row">${esc(TARIEF_NAMEN[k])}</th><td>${list.map(([from], i) => {
+      const tot = list[i + 1] ? list[i + 1][0] - 1 : null;
+      return `<label for="t-${k}-${i}" style="display:inline-block;margin:0 10px 6px 0">${from}${tot ? `–${tot}` : ' e.v.'}<input id="t-${k}-${i}" type="number" min="0" step="0.01" value="${list[i][1]}" style="width:7.5em;display:block"></label>`;
+    }).join('')}</td></tr>`).join('');
   }
 
   // ---------- events ----------
@@ -301,6 +336,7 @@ import {
     if (!t) return;
     const d = t.dataset;
     if (d.k) { if (d.k === 'nota') go('nota'); else { ui.flt = d.k === 'ontbrekend' ? 'ontbrekend' : d.k; ui.q = ''; go('register'); } return; }
+    if (d.side) { ui.side = d.side; renderOverzicht(); snap(); return; }
     if (d.f !== undefined) { ui.mapFilter = d.f || null; renderOverzicht(); snap(); return; }
     if (d.flt) { ui.flt = d.flt; ui.q = ''; }
     if (d.g) { openGrave(d.g); return; }
@@ -314,7 +350,8 @@ import {
       case 'uitgeven': editing = true; renderPanel(); break;
       case 'ecancel': editing = false; renderPanel(); break;
       case 'ovk': showDoc(ovkText(byId(ui.sel))); break;
-      case 'betaald': { const g = byId(ui.sel); g.betalingen.push({ jaar: YEAR, bedrag: S.tariffs.onderhoudGraf + (g.zerk ? S.tariffs.onderhoudZerk : 0), omschrijving: `Onderhoud ${YEAR}`, datum: iso(today) }); save(); renderPanel(); render(); break; }
+      case 'betaald': { const g = byId(ui.sel); g.betalingen.push({ jaar: YEAR, bedrag: due(g, YEAR), omschrijving: `${g.type === 'urn' ? 'Huur urnvak' : 'Onderhoud'} ${YEAR}`, datum: iso(today) }); save(); renderPanel(); render(); break; }
+      case 'verleng': { const g = byId(ui.sel), j = Number($('vjaren').value), oud = g.recht.eind; g.recht = verleng(g, j); g.notities = `${g.notities ? g.notities + ' ' : ''}Grafrecht verlengd met ${j} jaar (${dShort(oud)} → ${dShort(g.recht.eind)}).`; save(); renderPanel(); render(); break; }
       case 'close': $('dlg').close(); break;
       case 'copy': copyText($('doc').innerText, t); break;
       case 'send': { const ids = notas().filter(n => n.sel).map(n => n.graf); S.sent[ui.jaar] = [...new Set([...(S.sent[ui.jaar] || []), ...ids])]; save(); renderNota(); break; }
@@ -337,7 +374,7 @@ import {
     if (e.target.id === 'eform') saveEdit();
     if (e.target.id === 'set') {
       S.naam = $('s-naam').value.trim() || S.naam;
-      for (const k of TF) { const n = Number($(`s-${k}`).value); if (Number.isFinite(n) && n >= 0) S.tariffs[k] = n; }
+      for (const [k, list] of Object.entries(S.tariffs)) list.forEach((row, i) => { const n = Number($(`t-${k}-${i}`).value); if (Number.isFinite(n) && n >= 0) row[1] = n; });
       save(); $('saved').textContent = 'Opgeslagen. De jaarnota\'s rekenen nu met deze tarieven.'; render();
     }
   });
@@ -345,7 +382,7 @@ import {
   addEventListener('hashchange', route);
 
   function start(d = {}) {
-    Object.assign(ui, { sel: d.sel ?? null, mapFilter: d.mapFilter ?? null, q: d.q ?? '', flt: d.flt ?? 'alle', jaar: d.jaar ?? ui.jaar });
+    Object.assign(ui, { side: d.side ?? 'N', sel: d.sel ?? null, mapFilter: d.mapFilter ?? null, q: d.q ?? '', flt: d.flt ?? 'alle', jaar: d.jaar ?? ui.jaar });
     route();
     if (ui.sel) renderPanel();
   }
