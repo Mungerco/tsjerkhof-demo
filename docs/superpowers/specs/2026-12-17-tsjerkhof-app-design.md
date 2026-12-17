@@ -46,6 +46,26 @@ vanaf het begin meerdere kerken bedienen (businessplan: herhaalbaar product, abo
 - Verlengingsprocedure (art. 15): brief aan de rechthebbende; zonder reactie binnen drie maanden een bekendmaking bij het
   graf en de ingang. De app toont per aflopend recht in welke stap het staat (brief verstuurd op …, bekendmaking op …).
 
+## Afkoop en vrijval (besluit opdrachtgever)
+Afkoop ineens komt veel voor. Een afkoopsom wordt in één keer ontvangen maar hoort boekhoudkundig bij de hele periode:
+hij moet over de looptijd (vaak 20 jaar) jaarlijks "vrijvallen".
+- Afkoop van onderhoud: bedrag volgens de afkooptabel van de kerk (Easterein 2023: per eenheid 10 jaar €207, 20 jaar
+  €540, 30 jaar €891; graf en zerk zijn elk één eenheid; kindergraven de helft). De tabel is per organisatie instelbaar
+  en per periode, net als de andere tarieven. De app stelt het bedrag voor; de beheerder kan het aanpassen.
+- Afkoop of verlenging van grafrecht: volgens de tarievenlijst "op gespecificeerde berekening van het CvK". De beheerder
+  voert het bedrag in (de app stelt het uitgiftetarief van dat jaar voor) met de looptijd 10, 20 of 30 jaar.
+- Elke afkoop wordt vastgelegd met: plek, soort (onderhoud of grafrecht), bedrag, ontvangstdatum, ingangsjaar en
+  looptijd. Tijdens de looptijd komt er geen onderhoudsnota (vervangt het veld "afgekocht t/m").
+- Vrijval: lineair, bedrag ÷ looptijd per kalenderjaar, vanaf het ingangsjaar. Het eerste en laatste jaar tellen als heel
+  jaar (eenvoudig en uitlegbaar; afwijken kan later per kerk).
+- Rapport "Afkoop en vrijval" per boekjaar: vrijval in dat jaar (totaal en per afkoop), nieuw ontvangen afkoopsommen,
+  stand van de nog niet vrijgevallen afkoopsommen aan begin en eind van het jaar (de balanspost). Exporteerbaar als CSV
+  voor de boekhouding.
+- Bij import: kolommen "afkoopbedrag", "afkoopdatum/ingangsjaar" en "looptijd" zijn koppelbaar; ontbreekt het bedrag maar is
+  "afgekocht t/m" bekend, dan wordt het als afkoop zonder bedrag vastgelegd en in de probleemlijst gemeld (telt niet mee
+  in de vrijval tot het bedrag is ingevuld).
+- Achterstanden van vóór ingebruikname (keuze Claude): apart bijgehouden in een lijst, niet automatisch op de eerste nota.
+
 ## Gebruikers en rechten
 - **Platformbeheerder** (de opdrachtnemer): maakt organisaties aan, nodigt de eerste beheerder uit en mag de gegevens van
   alle organisaties inzien (besluit opdrachtgever). Wijzigen doet hij alleen als hij ook beheerder van die organisatie is.
@@ -145,7 +165,7 @@ browser).
   de actie "recht laten vervallen"; de plek krijgt dan status "vervallen" (niet uitgeven) tot de beheerder hem vrijgeeft na
   eventuele ruiming.
 - **Eenmalige posten** (uitgifte, verlenging, delven, plaatsingsrecht, afkoop) komen op een nota van het type "eenmalig",
-  naast de jaarlijkse onderhoudsnota's.
+  naast de jaarlijkse onderhoudsnota's. Afkoopposten op zo'n nota maken automatisch een afkoop met vrijvalschema aan.
 
 ## Overgelaten aan de bouwer
 Opbouw van de bestanden, naamgeving van tabellen en functies, de exacte schermindeling binnen de stijl van de demo,
