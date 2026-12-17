@@ -1,6 +1,6 @@
 # Tsjerkhof-app – ontwerp volledige webapplicatie
 
-Status: ontwerp, december 2026. Opdrachtgever: Kerk Easterein (pilot). Bouwt voort op de demo in deze repository.
+Status: ontwerp, december 2026; techniek omgezet naar de Laravel-standaard op 18 december 2026. Opdrachtgever: Kerk Easterein (pilot). Bouwt voort op de demo in deze repository.
 
 ## Doel en waarom
 Kerkelijke begraafplaatsen houden hun grafregister nu bij in Excel en op papier. De Tsjerkhof-app vervangt dat door één
@@ -88,7 +88,8 @@ zetten. Een plek met een (vroeger) grafrecht of overledene kan niet weg. Eastere
 `js/indeling.js` staat.
 
 ## Import uit Excel
-1. Beheerder kiest het bestand (.xlsx of .csv); het wordt in de browser gelezen, niet als bestand opgeslagen.
+1. Beheerder kiest het bestand (.xlsx, .xls, .ods of .csv); het staat alleen tijdelijk op de server en wordt na de import
+   (of bij afbreken) verwijderd.
 2. Kies het werkblad, wijs per kolom aan wat erin staat (rij, nummer, overledene, datum begraven, rechthebbende, adres,
    postcode, plaats, e-mail, telefoon, begindatum, einddatum, zerk ja/nee, afgekocht t/m, laatst betaald jaar, notitie).
    De koppeling wordt per organisatie onthouden.
@@ -108,49 +109,61 @@ Elke kerk levert anders aan (besluit opdrachtgever: flexibel zijn). De import mo
 - Lukt het automatisch splitsen niet, dan blijft de regel in de probleemlijst en kan de beheerder hem in het voorbeeld
   met de hand verbeteren voordat hij opslaat.
 
-## Gegevens (Supabase, Postgres)
-Tabellen (alle met `organisatie_id`, behalve de eerste twee):
-- `organisaties` (slug uniek, naam, instellingen: tarieven, kindpercentage, termijnen)
-- `lidmaatschappen` (gebruiker, organisatie, rol: beheerder | meelezer)
-- `platformbeheerders` (gebruiker)
+## Gegevens (Laravel, MySQL)
+Tabellen (alle met `organisatie_id`, behalve `organisaties`, `users` en `lidmaatschappen` zelf):
+- `organisaties` (slug uniek, naam, instellingen als JSON: tarieven, afkooptabel, kindpercentage, termijnen, vlakken)
+- `users` (Laravel; met vlag `is_platformbeheerder`)
+- `lidmaatschappen` (user, organisatie, rol: beheerder | meelezer)
 - `plekken` (code uniek per organisatie, zijde, rij, nummer, kolom, deel/delen, soort, niet_uitgeven, monument: zerk,
   type, materiaal, staat)
 - `rechthebbenden` (naam, adres, postcode, plaats, e-mail, telefoon)
-- `grafrechten` (plek, rechthebbende, begin, eind, afkoop_tot, akte-document, status verlengingsprocedure); oude rechten
-  blijven bewaard als geschiedenis, één lopend recht per plek
+- `grafrechten` (plek, rechthebbende, begin, eind, lopend, vervallen, overeenkomst, betaald_t/m, status
+  verlengingsprocedure); oude rechten blijven bewaard als geschiedenis, één lopend recht per plek
 - `overledenen` (plek, naam, geboren, overleden, begraven/bijgezet)
-- `nota's` (grafrecht, jaar, regels, totaal, status: concept | verzonden | betaald, data) – vervangt de losse betalingen
-  uit de demo; "betaald over jaar X" volgt hieruit
-- `documenten` (plek of grafrecht, bestandsnaam, pad in opslag)
-- `notities` (plek, tekst, gebruiker, tijd)
-- `wijzigingslog` (organisatie, gebruiker, tabel, rij, actie, oud, nieuw, tijd), gevuld door database-triggers
-Beveiliging: Row Level Security op elke tabel; lezen alleen voor leden van de organisatie, schrijven alleen voor beheerders.
-Documenten in een privé-opslagbucket met paden per organisatie en dezelfde regels.
-Uitnodigen van gebruikers gaat via een Supabase Edge Function (vereist de geheime service-sleutel; die komt nooit in de
-browser).
+- `afkopen` (plek, soort onderhoud|grafrecht, bedrag, ontvangen op, ingangsjaar, looptijd)
+- `notas` + `nota_regels` (grafrecht, soort jaarlijks|eenmalig, jaar, status concept|verzonden|betaald, data; regels met
+  omschrijving en bedrag) – vervangt de losse betalingen uit de demo
+- `documenten` (plek of grafrecht, bestandsnaam, pad op een privé-schijf)
+- `notities` (plek, tekst, user, tijd)
+- `wijzigingslog` (organisatie, user, model, id, actie, oud, nieuw, tijd), gevuld door een model-observer
+Bedragen in hele centen (integer), nooit als kommagetal.
+Beveiliging: elke organisatie-gebonden query loopt via een global scope op de huidige organisatie (uit het adres);
+middleware controleert lidmaatschap; Laravel Policies bepalen per rol wat mag. Documenten op een privé-schijf, alleen
+via een gecontroleerde download-route.
 
-## Bouwwijzen (gekozen: 1)
-1. **Eigen webapplicatie op Supabase** (gekozen): Supabase levert database, inloggen en opslag in een EU-regio met
-   verwerkersovereenkomst; de schermen bouwen voort op de demo. Lage kosten, past bij het businessplan.
-2. Bestaand pakket voor begraafplaatsbeheer: niets te bouwen, maar geen eigen product meer.
+## Bouwwijzen (gekozen: 2, besluit opdrachtgever 18 december 2026)
+1. Eigen webapplicatie op Supabase (eerder voorgesteld): geen eigen server, maar logica verdeeld over SQL en JavaScript
+   en een afwijkende stack ten opzichte van de andere projecten.
+2. **Laravel volgens de standaard stack van Christian** (gekozen): dezelfde opbouw als de acht bestaande projecten,
+   logica op één plek in PHP, volwassen framework met tests. Vereist een PHP-server in de EU.
+3. Bestaand pakket voor begraafplaatsbeheer: niets te bouwen, maar geen eigen product meer.
 
-## Beslissingen over de bouw (genomen door Claude, te corrigeren)
-- Frontend blijft gewone HTML/CSS/JavaScript-modules zonder bouwstap, zoals de demo; supabase-js en een Excel-lezer
-  (SheetJS) worden van een CDN geladen met vaste versie.
-- Rekenlogica (status, tarieven, nota-ronde, verlenging, importcontrole) blijft in pure functies met node-tests.
-- Database-wijzigingen als SQL-migraties in de repository (`supabase/migrations`), Row Level Security met tests.
-- Hosting van de schermen: voorlopig GitHub Pages, met een terugvalpagina zodat `…/easterein` direct werkt;
-  later een eigen domeinnaam.
-- De demo blijft bestaan op een eigen adres (`…/demo`) met fictieve gegevens, zonder inlog, voor gesprekken met andere kerken.
+## Beslissingen over de bouw
+Volgens "Standaard stack" (19 november 2026):
+- PHP 8.3+, Laravel 13, Livewire 4 met Flux, Tailwind CSS 4, Vite 8, Pint, PHPUnit 12, Larastan.
+- Fortify voor inloggen, wachtwoord herstellen en passkeys; registreren uit (alleen uitnodigen).
+- Filament 5 voor het platformbeheer (organisaties aanmaken, eerste beheerder uitnodigen, inzage).
+- Sentry voor foutmeldingen uit productie; Laravel Boost voor AI-ondersteuning.
+Keuzes van Claude binnen die standaard (te toetsen door Christian):
+- Database MySQL 8 (zoals Aerius) in plaats van SQLite: meerdere kerken, geld en gelijktijdige gebruikers. Tests draaien
+  op SQLite in het geheugen; één testsuite tegen MySQL in CI.
+- Organisatie in het adres: `/{organisatie:slug}/…`; de kerk-schermen zijn Livewire-componenten met Flux, in de stijl van
+  de demo (niet Filament, dat is voor platformbeheer).
+- Rekenregels als PHP-klassen in `app/Domein` (tarief per periode, status, termijnen, nota-ronde, afkoop en vrijval),
+  los van de database te unit-testen met de testgevallen die de demo nu heeft.
+- Plattegrond: de SVG-tekening uit de demo als Blade-component; klikken via Livewire.
+- Excel-import met PhpSpreadsheet (via `maatwebsite/excel` of `openspout`); het bestand staat alleen tijdelijk op de
+  server en wordt na de import verwijderd.
+- Nota's en brieven als printbare pagina; PDF-generatie (bijv. `spatie/laravel-pdf`) in een later deel.
+- Hosting: Laravel Cloud (EU-regio) of Forge met een EU-server (bijv. Hetzner); keuze met Christian.
+- De demo blijft bestaan op GitHub Pages met fictieve gegevens, zonder inlog, voor gesprekken met andere kerken.
 
 ## Wat de opdrachtgever moet regelen
-- Een Supabase-account met Pro-abonnement (besloten) en een project in regio EU (Frankfurt); de verwerkersovereenkomst
-  van Supabase accepteren.
-- Een naam en domeinnaam voor het product (nog te bedenken); tot die tijd draait de app op GitHub Pages en gaat e-mail
-  via de ingebouwde mail van Supabase (alleen geschikt voor testen). Vóór ingebruikname: eigen afzenderadres via een
-  e-maildienst (SMTP).
-- Een verwerkersovereenkomst tussen de opdrachtnemer en de kerk (de kerk is verwerkingsverantwoordelijke).
-- Het Excel-bestand van Easterein (of een kopie met alleen de kolomkoppen en een paar verzonnen regels) om de import op te testen.
+- Hosting in de EU (Laravel Cloud of Forge + server) en een MySQL-database; back-ups dagelijks.
+- Een naam en domeinnaam voor het product (nog te bedenken), en een e-maildienst met eigen afzender (SMTP) vóór
+  ingebruikname.
+- Een verwerkersovereenkomst tussen de opdrachtnemer en de kerk (de kerk is verwerkingsverantwoordelijke), en met de
+  hostingpartij.
 - Wie de eerste beheerder(s) van Easterein worden.
 
 ## Aanvullende beslissingen (Claude, na de bouwerscheck; te corrigeren)
