@@ -75,7 +75,18 @@ zetten. Een plek met een (vroeger) grafrecht of overledene kan niet weg. Eastere
 3. Voorbeeld: aantallen nieuw/gewijzigd/ongewijzigd, en regels met problemen (onbekende plek, onleesbare datum, einddatum
    vóór begindatum, dubbele plek). Problemen worden niet stil overgeslagen: ze staan in een lijst die je kunt kopiëren.
 4. Pas na akkoord wordt alles in één keer opgeslagen (alles of niets) en in het wijzigingslog vastgelegd als één import.
-Het precieze kolomformaat van het Excel-bestand van Easterein is nog niet bekend; de kolomkoppeling vangt dat op.
+Elke kerk levert anders aan (besluit opdrachtgever: flexibel zijn). De import moet daarom zonder vast format werken:
+- Bestanden: .xlsx, .xls, .ods en .csv (puntkomma of komma); werkblad kiezen; de rij met kolomkoppen kiezen (niet altijd rij 1).
+- Kolomkoppeling met voorstellen op basis van kolomnamen ("grafnr", "nummer", "rechthebbende", "huurder", "einde recht" …),
+  per organisatie onthouden en aanpasbaar.
+- Gecombineerde kolommen splitsen: plekcode in één kolom ("12-7", "12.7", "rij 12 graf 7"), "jaar, naam" zoals in de
+  indelingslijst van Easterein ("2002, Tine Joustra"), naam en adres in één cel, postcode + plaats in één cel.
+- Datums in gangbare vormen (dd-mm-jjjj, d-m-jj, alleen een jaartal, Excel-datumgetal); onduidelijke datums worden gemeld.
+- Meerdere overledenen per graf: als meerdere regels voor dezelfde plek of als meerdere kolommen.
+- Kolommen die nergens aan gekoppeld zijn, gaan niet verloren: ze worden per dossier als notitie bewaard (keuze per kolom).
+- Gedeeltelijk importeren mag: alleen indeling, alleen rechthebbenden en grafrechten, of alleen betalingen.
+- Lukt het automatisch splitsen niet, dan blijft de regel in de probleemlijst en kan de beheerder hem in het voorbeeld
+  met de hand verbeteren voordat hij opslaat.
 
 ## Gegevens (Supabase, Postgres)
 Tabellen (alle met `organisatie_id`, behalve de eerste twee):
