@@ -4,8 +4,8 @@ Doel van dit document: een developer laten toetsen of de gekozen stack de beste 
 deel 1 gebouwd wordt. Per keuze: wat er nu voorgesteld is, de alternatieven, de afwegingen en wat we graag van je horen.
 
 Achtergrond: functioneel ontwerp in `docs/superpowers/specs/2026-12-17-tsjerkhof-app-design.md`, bouwplan deel 1 in
-`docs/superpowers/plans/2026-12-18-tsjerkhof-app-deel1-basis.md`, werkende demo in `demo/` (live:
-https://wynserdyk43.github.io/tsjerkhof-demo/).
+`docs/superpowers/plans/2026-12-18-tsjerkhof-app-deel1-basis.md`, werkende demo nu in de hoofdmap
+(`index.html`, `js/`; verhuist in deel 1 naar `demo/`), live: https://wynserdyk43.github.io/tsjerkhof-demo/.
 
 ## Uitgangspunten die de keuzes sturen
 
