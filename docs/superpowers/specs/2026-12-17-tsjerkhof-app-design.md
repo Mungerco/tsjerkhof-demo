@@ -24,7 +24,7 @@ vanaf het begin meerdere kerken bedienen (businessplan: herhaalbaar product, abo
 - Nota's en brieven automatisch per e-mail versturen: versie 1 maakt ze klaar om te printen of als PDF op te slaan
   (via de printfunctie van de browser) en te kopiëren.
 - Betaling via iDEAL of incasso.
-- Een tekenprogramma voor de plattegrond (de indeling komt uit een lijst, zie Indeling).
+- Een vrij tekenprogramma voor de plattegrond (de indeling komt uit een lijst, met een eenvoudige bewerkfunctie, zie Indeling).
 - Facturatie van het abonnement aan de kerken zelf.
 
 ## Anti-doelen (mislukt, ook als het technisch werkt)
@@ -47,8 +47,9 @@ vanaf het begin meerdere kerken bedienen (businessplan: herhaalbaar product, abo
   graf en de ingang. De app toont per aflopend recht in welke stap het staat (brief verstuurd op …, bekendmaking op …).
 
 ## Gebruikers en rechten
-- **Platformbeheerder** (de opdrachtnemer): maakt organisaties aan, nodigt de eerste beheerder uit, kan meekijken voor
-  ondersteuning. Ziet geen andere schermen dan nodig: een lijst organisaties en hun beheerders.
+- **Platformbeheerder** (de opdrachtnemer): maakt organisaties aan, nodigt de eerste beheerder uit en mag de gegevens van
+  alle organisaties inzien (besluit opdrachtgever). Wijzigen doet hij alleen als hij ook beheerder van die organisatie is.
+  Inzage door de platformbeheerder wordt in het wijzigingslog vastgelegd en hoort in de verwerkersovereenkomst.
 - **Beheerder** van een organisatie: alles binnen die organisatie, inclusief gebruikers uitnodigen/verwijderen, tarieven,
   import en indeling.
 - **Meelezer**: zoeken, plattegrond en dossiers bekijken, documenten openen. Niets wijzigen, geen import, geen instellingen.
@@ -61,7 +62,9 @@ Elke kerk heeft een eigen indeling. De indeling is een lijst plekken met: zijde/
 rij, nummer, kolom (positie in de rij), eventueel deel van een gedeeld vak (twee kindergraven in één vak), soort
 (graf/kindergraf/urnvak) en optioneel "niet uitgeven". De app tekent daaruit de plattegrond per zijde/vak, zoals de demo.
 Extra vlakken (kerk, sacristie, pad) zijn rechthoeken met label over rijen en kolommen.
-De indeling wordt aangeleverd als Excel/CSV en ingelezen via hetzelfde importscherm. Easterein krijgt de indeling die nu in
+De indeling wordt aangeleverd als Excel/CSV en ingelezen via hetzelfde importscherm. Daarna kan een beheerder de indeling
+in de app bijwerken: plek toevoegen in een rij, lege plek weghalen of verschuiven, nummer wijzigen, plek op "niet uitgeven"
+zetten. Een plek met een (vroeger) grafrecht of overledene kan niet weg. Easterein krijgt de indeling die nu in
 `js/indeling.js` staat.
 
 ## Import uit Excel
@@ -110,7 +113,11 @@ browser).
 - De demo blijft bestaan op een eigen adres (`…/demo`) met fictieve gegevens, zonder inlog, voor gesprekken met andere kerken.
 
 ## Wat de opdrachtgever moet regelen
-- Een Supabase-account en -project in regio EU (Frankfurt), en de verwerkersovereenkomst van Supabase accepteren.
+- Een Supabase-account met Pro-abonnement (besloten) en een project in regio EU (Frankfurt); de verwerkersovereenkomst
+  van Supabase accepteren.
+- Een naam en domeinnaam voor het product (nog te bedenken); tot die tijd draait de app op GitHub Pages en gaat e-mail
+  via de ingebouwde mail van Supabase (alleen geschikt voor testen). Vóór ingebruikname: eigen afzenderadres via een
+  e-maildienst (SMTP).
 - Een verwerkersovereenkomst tussen de opdrachtnemer en de kerk (de kerk is verwerkingsverantwoordelijke).
 - Het Excel-bestand van Easterein (of een kopie met alleen de kolomkoppen en een paar verzonnen regels) om de import op te testen.
 - Wie de eerste beheerder(s) van Easterein worden.
