@@ -2,13 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HoortBijOrganisatie;
 use Illuminate\Database\Eloquent\Model;
 
 class Afkoop extends Model
 {
+    use HoortBijOrganisatie;
+
     protected $table = 'afkopen';
 
-    protected $guarded = ['id', 'organisatie_id'];
+    protected $guarded = ['id'];
 
     protected function casts(): array
     {

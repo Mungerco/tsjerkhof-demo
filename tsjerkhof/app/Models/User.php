@@ -7,6 +7,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -27,6 +28,21 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_platformbeheerder' => 'boolean',
         ];
+    }
+
+    /** @return BelongsToMany<Organisatie, $this> */
+    public function organisaties(): BelongsToMany
+    {
+        return $this->belongsToMany(Organisatie::class, 'lidmaatschappen')->withPivot('rol')->withTimestamps();
+    }
+
+    /** beheerder | meelezer, of null als de gebruiker geen lid is. */
+    public function rolIn(Organisatie $organisatie): ?string
+    {
+        $rol = Lidmaatschap::where('user_id', $this->id)->where('organisatie_id', $organisatie->id)->value('rol');
+
+        return is_string($rol) ? $rol : null;
     }
 }
