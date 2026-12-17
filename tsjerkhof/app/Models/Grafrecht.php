@@ -3,12 +3,27 @@
 namespace App\Models;
 
 use App\Models\Concerns\HoortBijOrganisatie;
+use Carbon\CarbonImmutable;
 use Database\Factories\GrafrechtFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property int $id
+ * @property int $organisatie_id
+ * @property int $plek_id
+ * @property ?int $rechthebbende_id
+ * @property CarbonImmutable $begin
+ * @property CarbonImmutable $eind
+ * @property bool $lopend
+ * @property ?int $lopend_plek_id
+ * @property bool $vervallen
+ * @property bool $overeenkomst
+ * @property ?int $betaald_tm
+ * @property ?string $verlenging_status
+ */
 class Grafrecht extends Model
 {
     /** @use HasFactory<GrafrechtFactory> */

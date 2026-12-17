@@ -12,6 +12,24 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
+/**
+ * @property int $id
+ * @property int $organisatie_id
+ * @property string $code
+ * @property string $zijde
+ * @property string $rij
+ * @property int $nummer
+ * @property int $kolom
+ * @property int $deel
+ * @property int $delen
+ * @property string $soort
+ * @property bool $niet_uitgeven
+ * @property bool $vervallen
+ * @property bool $zerk
+ * @property ?string $monument_type
+ * @property ?string $materiaal
+ * @property ?string $staat
+ */
 class Plek extends Model
 {
     /** @use HasFactory<PlekFactory> */

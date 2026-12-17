@@ -11,7 +11,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password'])]
+/**
+ * @property int $id
+ * @property string $name
+ * @property string $email
+ * @property bool $is_platformbeheerder
+ */
+#[Fillable(['name', 'email', 'password', 'is_platformbeheerder'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {

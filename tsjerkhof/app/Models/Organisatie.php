@@ -51,6 +51,12 @@ class Organisatie extends Model
         return $this->belongsToMany(User::class, 'lidmaatschappen')->withPivot('rol')->withTimestamps();
     }
 
+    /** @return HasMany<Plek, $this> */
+    public function plekken(): HasMany
+    {
+        return $this->hasMany(Plek::class);
+    }
+
     /** @return HasMany<Lidmaatschap, $this> */
     public function lidmaatschappen(): HasMany
     {
