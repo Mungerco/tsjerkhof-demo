@@ -90,18 +90,18 @@ import {
     const sh = [
       `<rect x="380" y="0" width="240" height="760" fill="var(--path)"/>`,
       `<rect x="0" y="252" width="1000" height="26" fill="var(--path)"/><rect x="0" y="497" width="1000" height="26" fill="var(--path)"/>`,
-      ...[[352, 265], [648, 265], [352, 510], [648, 510], [352, 20], [648, 20]].map(([x, y]) => `<circle cx="${x + 4}" cy="${y + 6}" r="16" fill="#0002"/><circle cx="${x}" cy="${y}" r="16" fill="#3f7a52"/><circle cx="${x + 5}" cy="${y - 5}" r="7" fill="#5f9a6c"/>`),
+      ...[[352, 265], [648, 265], [352, 510], [648, 510], [352, 20], [648, 20]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="11" fill="var(--line)"/>`),
       // kerk: schip, koor en zadeldaktoren
-      `<rect x="446" y="306" width="120" height="236" rx="4" fill="#0002"/>`,
-      `<path d="M440 530 Q500 600 560 530 Z" fill="#8c3523"/>`,
-      `<rect x="440" y="300" width="120" height="232" fill="#b04a33"/><rect x="440" y="300" width="58" height="232" fill="#8e3a27"/><rect x="498" y="300" width="4" height="232" fill="#d06a4f"/>`,
-      `<rect x="465" y="214" width="70" height="90" fill="#9b3e2a"/><rect x="465" y="214" width="34" height="90" fill="#7f3222"/>`,
-      `<polygon points="465,214 500,176 535,214" fill="#3a3d3b"/><polygon points="500,176 535,214 500,214" fill="#555a57"/>`,
-      `<text x="500" y="420" text-anchor="middle" font-family="Marcellus,Georgia,serif" font-size="22" fill="#fff">Tsjerke</text>`,
+      
+      `<path d="M440 530 Q500 600 560 530 Z" fill="#6f7a76"/>`,
+      `<rect x="440" y="300" width="120" height="232" fill="#7d8884"/>`,
+      `<rect x="465" y="214" width="70" height="90" fill="#6f7a76"/>`,
+      `<polygon points="465,214 500,176 535,214" fill="#5b6562"/>`,
+      `<text x="500" y="420" text-anchor="middle" font-size="18" font-weight="600" fill="#fff">Kerk</text>`,
       `<text x="500" y="748" text-anchor="middle" font-size="16" fill="var(--soft)">Ingang</text>`,
       `<rect x="470" y="700" width="60" height="6" rx="3" fill="var(--soft)"/>`,
     ];
-    for (const v of VAKKEN) { const [x, y] = ORIGIN[v]; sh.push(`<text x="${x}" y="${y + 12}" font-size="16" font-weight="700" fill="var(--soft)">Vak ${v}</text>`); }
+    for (const v of VAKKEN) { const [x, y] = ORIGIN[v]; sh.push(`<text x="${x}" y="${y + 12}" font-size="14" font-weight="600" fill="var(--soft)">Vak ${v}</text>`); }
     for (const g of S.graves) {
       const [ox, oy] = ORIGIN[g.vak];
       const x = ox + (g.plek - 1) * 30 + 5, y = oy + 24 + (g.rij - 1) * 37;

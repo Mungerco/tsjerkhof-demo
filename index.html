@@ -6,50 +6,50 @@
 <title>Tsjerkhof-app demo</title>
 <meta name="claude:search" content="Klikbare demo van een beheerprogramma voor een kerkelijke begraafplaats, met fictieve gegevens. Je ziet een plattegrond met gekleurde graven rond de kerk, opent per graf een dossier met overledenen, rechthebbende en grafrecht, zoekt in het grafregister en maakt de jaarlijkse onderhoudsnota's. Lijkt op een digitaal grafregister of begraafplaatsadministratie.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Source+Sans+3:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#0f1714);--ink:light-dark(#18231f,#e6ebe8);--soft:light-dark(#5b6762,#a3b0aa);
 --green:#1d4a3c;--green2:light-dark(#2f7d5b,#4fae84);--amber:light-dark(#d18f05,#f0b429);--brick:light-dark(#b8402b,#e0634c);
---stone:light-dark(#eef0ec,#18231f);--line:light-dark(#d9ddd7,#2a3833);--panel:light-dark(#ffffff,#131e1a);
---grass:light-dark(#e3ecdc,#18271f);--path:light-dark(#f4f1ea,#222b27)}
+--stone:light-dark(#f6f7f6,#18231f);--line:light-dark(#d9ddd7,#2a3833);--panel:light-dark(#ffffff,#131e1a);
+--grass:light-dark(#f4f6f5,#151e1b);--path:light-dark(#ffffff,#1c2622)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.1;margin:0}
-h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(24px,3vw,30px)}h3{font-size:20px}
-button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
-button{cursor:pointer;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel)}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:600;line-height:1.2;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(22px,3vw,28px)}h2{font-size:20px}h3{font-size:15px;font-weight:600}
+button,input,select,textarea{font:inherit;font-size:15px;color:inherit}
+button{cursor:pointer;min-height:40px;padding:0 14px;border-radius:6px;font-weight:500;border:1px solid var(--line);background:var(--panel)}
 button.primary{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,.grave:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
-input,select,textarea{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);width:100%}
-label{display:block;font-size:14px;color:var(--soft)}
+input,select,textarea{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);width:100%;font-size:16px}
+label{display:block;font-size:13px;font-weight:500;color:var(--soft);margin-bottom:4px}
 .wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
 .scroll{overflow-x:auto}
-header{background:var(--green);color:#fff}
-header .wrap{padding-top:22px}
+header{background:var(--panel);color:var(--ink);border-bottom:1px solid var(--line)}
+header .wrap{padding-top:18px}
 .brand{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;justify-content:space-between}
-.brand p{margin:4px 0 0;color:#cfe0d7}
-.demo{font-size:14px;background:#ffffff1f;border-radius:999px;padding:4px 12px;color:#fff}
-nav{display:flex;gap:4px;margin-top:18px;overflow-x:auto}
-nav a{flex:none;color:#e5efe9;text-decoration:none;padding:12px 16px;border-radius:10px 10px 0 0;font-weight:600}
-nav a[aria-current]{background:var(--bg);color:var(--ink)}
-main{padding-block:28px 64px}
+.brand p{margin:2px 0 0;color:var(--soft);font-size:14px}.logo{display:inline-block;width:10px;height:10px;background:var(--green);border-radius:2px;margin-right:8px}
+.demo{font-size:13px;background:var(--stone);border:1px solid var(--line);border-radius:4px;padding:4px 10px;color:var(--soft)}
+nav{display:flex;gap:4px;margin-top:14px;overflow-x:auto}
+nav a{flex:none;color:var(--soft);text-decoration:none;padding:12px 14px;font-weight:500;border-bottom:2px solid transparent}nav a:hover{color:var(--ink)}
+nav a[aria-current]{color:var(--ink);border-bottom-color:var(--green)}
+main{padding-block:24px 64px}body{background:var(--stone)}
 section[hidden]{display:none}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:22px}
-.fig{all:unset;cursor:pointer;display:block;padding:14px 16px;border-radius:12px;background:var(--stone);border-left:6px solid var(--c,var(--line))}
+.fig{all:unset;cursor:pointer;display:block;padding:14px 16px;border-radius:8px;background:var(--panel);border:1px solid var(--line)}.fig:hover{border-color:var(--soft)}
 .fig:focus-visible{outline:3px solid var(--amber)}
-.fig b{display:block;font:400 clamp(28px,3vw,38px)/1.1 Marcellus,Georgia,serif;white-space:nowrap}
-.fig span{color:var(--soft);font-size:15px}
+.fig b{display:block;font-weight:600;font-size:clamp(22px,2.4vw,28px);line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fig span{color:var(--soft);font-size:13px;display:flex;gap:6px;align-items:baseline}.fig span::before{content:"";flex:none;width:8px;height:8px;border-radius:2px;background:var(--c,var(--line))}
 .grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;align-items:start}
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
-.map{background:var(--grass);border-radius:16px;padding:8px}
+.map{background:var(--grass);border:1px solid var(--line);border-radius:8px;padding:8px}
 .map svg{display:block;width:100%;height:auto}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
-.chip{min-height:40px;border-radius:999px;display:inline-flex;align-items:center;gap:8px}
-.chip i{width:12px;height:12px;border-radius:3px;background:var(--c)}
-.chip[aria-pressed=true]{border-color:var(--ink);font-weight:700}
+.chip{min-height:34px;border-radius:6px;font-size:14px;display:inline-flex;align-items:center;gap:8px}
+.chip i{width:10px;height:10px;border-radius:2px;background:var(--c)}
+.chip[aria-pressed=true]{border-color:var(--green);background:var(--stone);font-weight:600}
 .grave{cursor:pointer}
 .grave rect{stroke:#00000033;stroke-width:1}
 .grave.dim{opacity:.18}
@@ -58,23 +58,23 @@ section[hidden]{display:none}
 .list li{border-bottom:1px solid var(--line)}
 .list button{all:unset;cursor:pointer;display:grid;grid-template-columns:4.2em 1fr;gap:0 10px;padding:7px 4px;width:100%;box-sizing:border-box}
 .list button:focus-visible{outline:3px solid var(--amber)}
-.list .id{font-weight:700;grid-row:span 2}
-.list small{color:var(--soft);font-size:14px}
-.aside h3{margin:6px 0 4px}
-.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 8px;border-radius:999px;color:#fff;background:var(--c)}
+.list .id{font-weight:600;grid-row:span 2;font-variant-numeric:tabular-nums}
+.list small{color:var(--soft);font-size:13px}
+.aside{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px}.aside h3{margin:6px 0 4px;color:var(--soft)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:4px;color:#fff;background:var(--c)}
 table{border-collapse:collapse;width:100%}
 th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:14px;color:var(--soft);font-weight:600}
+th{font-size:12px;color:var(--soft);font-weight:600;text-transform:none;background:var(--stone)}table{background:var(--panel);border:1px solid var(--line);border-radius:8px;border-collapse:separate;border-spacing:0;overflow:hidden}tbody tr:last-child td{border-bottom:0}
 tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--stone)}
 .tools{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:16px 0}
 .tools>div{flex:1 1 220px}
 .muted{color:var(--soft)}
-.note{background:var(--stone);border-radius:12px;padding:14px 16px;margin:12px 0}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:12px 0}
 .warn{color:var(--brick);font-weight:600}
 .panel{position:fixed;inset:0 0 0 auto;width:min(560px,100%);background:var(--panel);box-shadow:-12px 0 40px #0005;overflow-y:auto;z-index:5;padding:0 0 40px}
 .panel[hidden]{display:none}
-.panel .top{position:sticky;top:0;background:var(--green);color:#fff;padding:16px 20px;display:flex;justify-content:space-between;gap:12px;align-items:center}
-.panel .top button{background:transparent;color:#fff;border-color:#ffffff66}
+.panel .top{position:sticky;top:0;background:var(--panel);color:var(--ink);border-bottom:1px solid var(--line);padding:16px 20px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+
 .panel .body{padding:4px 20px}
 .panel section{padding:14px 0;border-bottom:1px solid var(--line)}
 .panel h3{margin-bottom:8px}
@@ -82,15 +82,15 @@ dl{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:4px 12px;margin:0}
 dt{color:var(--soft)}dd{margin:0}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-dialog{border:0;border-radius:14px;padding:0;max-width:min(680px,94vw);width:100%;background:var(--panel);color:var(--ink)}
+dialog{border:1px solid var(--line);border-radius:8px;padding:0;max-width:min(680px,94vw);width:100%;background:var(--panel);color:var(--ink)}
 dialog::backdrop{background:#0008}
-dialog .doc{padding:28px;font-family:Georgia,serif;line-height:1.6;white-space:pre-wrap}
+dialog .doc{padding:28px;line-height:1.6;white-space:pre-wrap;font-size:14px}
 dialog .row{padding:0 28px 24px;margin:0}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
-.card{border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:8px;background:var(--panel)}
-.card svg{width:100%;height:auto;background:var(--grass);border-radius:10px}
+.card{border:1px solid var(--line);border-radius:8px;padding:14px;display:grid;gap:8px;background:var(--panel)}
+.card svg{width:100%;height:auto;background:var(--stone);border-radius:6px}
 textarea{min-height:160px;font-family:ui-monospace,monospace;font-size:13px}
-.big{font:400 34px/1.1 Marcellus,Georgia,serif}
+
 footer{border-top:1px solid var(--line);padding:20px 0;color:var(--soft);font-size:14px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}dl{grid-template-columns:minmax(0,1fr)}dt{margin-top:6px}}
 @media(prefers-reduced-motion:no-preference){.panel{animation:in .18s ease-out}@keyframes in{from{transform:translateX(30px);opacity:0}}}
@@ -102,8 +102,8 @@ footer{border-top:1px solid var(--line);padding:20px 0;color:var(--soft);font-si
   <div class="wrap">
     <div class="brand">
       <div>
+        <p style="margin:0 0 2px;color:var(--ink);font-weight:600;font-size:13px"><span class="logo"></span>Tsjerkhof-app</p>
         <h1 id="naam">Begraafplaats Easterein</h1>
-        <p>Tsjerkhof-app · grafregister en beheer</p>
       </div>
       <span class="demo">Demo met fictieve gegevens en een verzonnen plattegrond</span>
     </div>
